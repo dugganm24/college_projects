@@ -7,7 +7,11 @@ See the License for the specific language governing permissions and limitations 
 */
 
 
-
+/* Amplify Params - DO NOT EDIT
+	AUTH_WPICOURSETRACKER_USERPOOLID
+	ENV
+	REGION
+Amplify Params - DO NOT EDIT */
 
 const express = require('express')
 const bodyParser = require('body-parser')
