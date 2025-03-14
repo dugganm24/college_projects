@@ -4,38 +4,28 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@aws-amplify/ui-react";
 import "@aws-amplify/ui-react/styles.css";
-import { fetchAuthSession } from "aws-amplify/auth";
-import { jwtDecode, JwtPayload } from "jwt-decode";
+import { fetchAuthSession, fetchUserAttributes } from "aws-amplify/auth";
 import { Menu, X } from "lucide-react";
 
-function getUsernameFromToken(idToken: string) {
-    if (idToken) {
-        const decoded = jwtDecode<JwtPayload & { "cognito:username": string }>(idToken);
-        console.log("Username:", decoded["cognito:username"]);
-        return decoded["cognito:username"];
-    }
-    return null;
-}
-
-// Example list of WPI courses (this could be fetched from an API)
 const wpiMajors = [
-    "Electrical and Computer Engineering(ECE)",
-    "Computer Science(CS)",
-    "Mechanical Engineering(ME)",
-    "Biomedical Engineering(BME)",
-    "Robotics Engineering(RE)",
-    "Aerospace Engineering(AE)",
-    "Civil Engineering(CE)",
-    "Chemical Engineering(CHE)",
-    "Environmental Engineering(ENE)",
-    "Industrial Engineering(IE)",
-    "Materials Science and Engineering(MSE)",
-    "Fire Protection Engineering(FPE)",
-    "Architectural Engineering(AE)",
+    "Electrical and Computer Engineering (ECE)",
+    "Computer Science (CS)",
+    "Mechanical Engineering (ME)",
+    "Biomedical Engineering (BME)",
+    "Robotics Engineering (RE)",
+    "Aerospace Engineering (AE)",
+    "Civil Engineering (CE)",
+    "Chemical Engineering (CHE)",
+    "Environmental Engineering (ENE)",
+    "Industrial Engineering (IE)",
+    "Materials Science and Engineering (MSE)",
+    "Fire Protection Engineering (FPE)",
+    "Architectural Engineering (AE)",
 ];
 
 const ProgressPage = () => {
     const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+    const [accountType, setAccountType] = useState<string | null>(null);
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const router = useRouter();
 
@@ -46,11 +36,12 @@ const ProgressPage = () => {
                 const session = await fetchAuthSession();
                 if (session.tokens?.idToken) {
                     setIsAuthenticated(true);
-                    const idToken = session.tokens?.idToken;
-                    if (typeof idToken === "string") {
-                        const username = getUsernameFromToken(idToken);
-                        console.log("Decoded Username:", username);
-                    }
+
+                    // Fetch account type using the same method as the login page
+                    const userAttributes = await fetchUserAttributes();
+                    const fetchedAccountType = userAttributes["custom:account_type"] || "student";
+                    console.log("Fetched Account Type:", fetchedAccountType);
+                    setAccountType(fetchedAccountType);
                 } else {
                     router.push("/");
                 }
@@ -63,7 +54,7 @@ const ProgressPage = () => {
         checkAuth();
     }, [router]);
 
-    if (isAuthenticated === null) {
+    if (isAuthenticated === null || accountType === null) {
         return (
             <div className="flex justify-center items-center h-screen">
                 <p className="text-xl font-bold">Checking authentication...</p>
@@ -73,7 +64,7 @@ const ProgressPage = () => {
 
     return (
         <>
-             <div className="min-h-screen flex bg-red-100">
+            <div className="min-h-screen flex bg-red-100">
                 {/* Sidebar */}
                 <div className={`fixed top-0 left-0 h-full bg-gray-700 w-64 transform ${sidebarOpen ? "translate-x-0" : "-translate-x-64"} transition-transform duration-300 ease-in-out shadow-lg z-50 overflow-y-auto`}>
                     <div className="flex justify-between items-center p-4 bg-red-600 text-white">
@@ -106,13 +97,13 @@ const ProgressPage = () => {
                             <Button onClick={() => router.push("/")} variation="primary" className="bg-red-500 hover:bg-red-900 text-white font-bold py-2 px-4 rounded nav-button">
                                 Home
                             </Button>
-                            <Button onClick={() => router.push("/student/courses")} variation="primary" className="bg-red-500 hover:bg-red-800 text-white font-bold py-2 px-4 rounded nav-button">
+                            <Button onClick={() => router.push(accountType === "student" ? "/student/courses" : "/advisor/courses")} variation="primary" className="bg-red-500 hover:bg-red-800 text-white font-bold py-2 px-4 rounded nav-button">
                                 My Courses
                             </Button>
-                            <Button onClick={() => router.push("/student/progress")} variation="primary" className="bg-red-500 hover:bg-red-800 text-white font-bold py-2 px-4 rounded nav-button">
+                            <Button onClick={() => router.push(accountType === "student" ? "/student/progress" : "/advisor/progress")} variation="primary" className="bg-red-500 hover:bg-red-800 text-white font-bold py-2 px-4 rounded nav-button">
                                 My Progress
                             </Button>
-                            <Button onClick={() => router.push("/student/allcourses")} variation="primary" className="bg-red-500 hover:bg-red-800 text-white font-bold py-2 px-4 rounded nav-button">
+                            <Button onClick={() => router.push(accountType === "student" ? "/student/allcourses" : "/advisor/allcourses")} variation="primary" className="bg-red-500 hover:bg-red-800 text-white font-bold py-2 px-4 rounded nav-button">
                                 All Courses
                             </Button>
                         </nav>
@@ -120,7 +111,7 @@ const ProgressPage = () => {
 
                     {/* Main Content */}
                     <main className="flex-grow p-6 flex flex-col items-center">
-                        <h1 className="text-2xl font-bold mb-4">Welcome to Your Courses</h1>
+                        <h1 className="text-2xl font-bold mb-4">Welcome to Your Progress</h1>
                     </main>
                 </div>
             </div>
